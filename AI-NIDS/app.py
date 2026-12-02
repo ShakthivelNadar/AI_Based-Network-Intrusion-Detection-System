@@ -1,0 +1,428 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+import plotly.express as px
+import plotly.graph_objects as go
+import json
+import os
+import time
+import psutil
+from datetime import datetime
+
+# Page Configuration
+st.set_page_config(
+    page_title="Network Intrusion Detection & Analytics Monitor",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Dark Theme CSS
+st.markdown("""
+<style>
+    .stApp {
+        background-color: #0b0f19 !important;
+        color: #e2e8f0 !important;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    
+    .block-container {
+        padding-top: 1.2rem !important;
+        padding-bottom: 1rem !important;
+        padding-left: 1.5rem !important;
+        padding-right: 1.5rem !important;
+    }
+
+    .metric-card {
+        background: #111827;
+        border: 1px solid #1f2937;
+        border-radius: 6px;
+        padding: 12px 14px;
+    }
+    
+    .metric-title {
+        color: #94a3b8;
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .metric-value {
+        color: #f8fafc;
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-top: 2px;
+    }
+
+    .metric-sub {
+        font-size: 0.75rem;
+        margin-top: 2px;
+        font-weight: 500;
+    }
+
+    .badge-live { background-color: #166534; color: #86efac; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+    .badge-critical { background-color: #991b1b; color: #fca5a5; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+    .badge-high { background-color: #9a3412; color: #fed7aa; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+    .badge-medium { background-color: #854d0e; color: #fef08a; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+    .badge-low { background-color: #1e3a8a; color: #bfdbfe; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+
+    .nids-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+    }
+    .nids-table th {
+        color: #94a3b8;
+        background-color: #1f2937;
+        text-align: left;
+        padding: 8px;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+    }
+    .nids-table td {
+        padding: 8px;
+        border-bottom: 1px solid #1f2937;
+        color: #cbd5e1;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# Helper function to read live alerts from logs/alerts.json
+def load_live_alerts():
+    log_file = 'logs/alerts.json'
+    if os.path.exists(log_file) and os.path.getsize(log_file) > 0:
+        try:
+            with open(log_file, 'r') as f:
+                data = json.load(f)
+                if data:
+                    return pd.DataFrame(data)
+        except Exception:
+            pass
+
+    return pd.DataFrame(columns=[
+        'Alert ID', 'Timestamp', 'Source IP', 'Destination IP', 
+        'Protocol', 'Alert Category', 'Severity', 'Status'
+    ])
+
+# Helper function to build empty figure placeholder with hidden axes
+def build_empty_figure(message="Waiting for live packet stream..."):
+    fig = go.Figure()
+    fig.add_annotation(
+        text=message,
+        xref="paper", yref="paper",
+        x=0.5, y=0.5, showarrow=False,
+        font=dict(color="#64748b", size=13, family="Consolas")
+    )
+    fig.update_layout(
+        template='plotly_dark',
+        paper_bgcolor='rgba(0,0,0,0)',
+        plot_bgcolor='rgba(0,0,0,0)',
+        xaxis=dict(visible=False),
+        yaxis=dict(visible=False)
+    )
+    return fig
+
+df_alerts = load_live_alerts()
+
+# Fetch Live System Resources via psutil
+cpu_usage = psutil.cpu_percent(interval=None) / 100.0
+ram_usage = psutil.virtual_memory().percent / 100.0
+
+# ----------------- SIDEBAR -----------------
+with st.sidebar:
+    st.markdown("### 🛡️ **Network Security Monitor**")
+    st.caption("AI-Powered Intrusion Detection System")
+    st.markdown("<hr style='margin: 10px 0; border-color: #1f2937;'>", unsafe_allow_html=True)
+    
+    st.markdown("📊 **Overview Dashboard**")
+    st.markdown("📡 Live Traffic Analyzer")
+    st.markdown("⚠️ Incident Logs")
+    st.markdown("📁 Dataset Configurations")
+    st.markdown("⚙️ System Status")
+
+    st.markdown("<hr style='margin: 15px 0; border-color: #1f2937;'>", unsafe_allow_html=True)
+    st.markdown("#### **System Diagnostics**")
+    
+    st.markdown("<small style='color:#22c55e;'>● Sniffer (Scapy): Active</small>", unsafe_allow_html=True)
+    st.markdown("<small style='color:#22c55e;'>● ML Inference Engine: Loaded</small>", unsafe_allow_html=True)
+    st.markdown("<small style='color:#22c55e;'>● Log Sink (JSON): Connected</small>", unsafe_allow_html=True)
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    
+    # Dynamic Resource Progress Bars
+    st.caption(f"CPU Utilization: {int(cpu_usage * 100)}%")
+    st.progress(min(max(cpu_usage, 0.0), 1.0))
+    
+    st.caption(f"RAM Utilization: {int(ram_usage * 100)}%")
+    st.progress(min(max(ram_usage, 0.0), 1.0))
+
+# ----------------- TOP HEADER -----------------
+h_col1, h_col2 = st.columns([3, 1])
+with h_col1:
+    st.markdown("### **Network Traffic & Intrusion Overview** &nbsp; <span class='badge-live'>● LIVE MONITORING</span>", unsafe_allow_html=True)
+    st.caption("Real-time packet metadata analysis & machine learning threat classification")
+
+with h_col2:
+    host_time_str = datetime.now().strftime("%d %b %Y - %H:%M:%S")
+    st.markdown(f"<div style='text-align: right; font-size: 0.8rem; color: #94a3b8;'>Host Machine Time<br><b>{host_time_str}</b></div>", unsafe_allow_html=True)
+    
+    if not df_alerts.empty:
+        st.download_button(
+            label="📥 Export Alerts Log (CSV)",
+            data=df_alerts.to_csv(index=False).encode('utf-8'),
+            file_name=f"nids_alerts_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+st.markdown("<div style='margin-bottom: 10px;'></div>", unsafe_allow_html=True)
+
+# ----------------- TOP METRIC CARDS -----------------
+m1, m2, m3, m4, m5 = st.columns(5)
+
+total_logs = len(df_alerts)
+critical_count = len(df_alerts[df_alerts['Severity'] == 'Critical']) if total_logs > 0 else 0
+high_count = len(df_alerts[df_alerts['Severity'] == 'High']) if total_logs > 0 else 0
+medium_count = len(df_alerts[df_alerts['Severity'] == 'Medium']) if total_logs > 0 else 0
+normal_count = len(df_alerts[df_alerts['Severity'] == 'Low']) if total_logs > 0 else 0
+
+with m1:
+    st.markdown(f"""
+    <div class="metric-card">
+        <div class="metric-title">Captured Packets</div>
+        <div class="metric-value">{total_logs:,}</div>
+        <div class="metric-sub" style="color: #38bdf8;">Total Processed</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with m2:
+    st.markdown(f"""
+    <div class="metric-card">
+        <div class="metric-title">Critical / High Threats</div>
+        <div class="metric-value">{critical_count + high_count:,}</div>
+        <div class="metric-sub" style="color: #f87171;">Action Required</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with m3:
+    st.markdown(f"""
+    <div class="metric-card">
+        <div class="metric-title">Medium Anomaly</div>
+        <div class="metric-value">{medium_count:,}</div>
+        <div class="metric-sub" style="color: #facc15;">Under Review</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with m4:
+    st.markdown(f"""
+    <div class="metric-card">
+        <div class="metric-title">Normal / Benign</div>
+        <div class="metric-value">{normal_count:,}</div>
+        <div class="metric-sub" style="color: #4ade80;">Standard Traffic</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+with m5:
+    st.markdown(f"""
+    <div class="metric-card">
+        <div class="metric-title">Active Source IPs</div>
+        <div class="metric-value">{df_alerts['Source IP'].nunique() if total_logs > 0 else 0}</div>
+        <div class="metric-sub" style="color: #94a3b8;">Unique Endpoints</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+st.markdown("<br>", unsafe_allow_html=True)
+
+# ----------------- ROW 1 CHARTS -----------------
+c_col1, c_col2 = st.columns([2, 1])
+
+with c_col1:
+    st.markdown("##### 📈 Live Traffic Volume & Threat Rate")
+    if total_logs > 0:
+        df_alerts['Time_Sec'] = pd.to_datetime(df_alerts['Timestamp'], errors='coerce').dt.floor('s')
+        timeline_df = df_alerts.groupby(['Time_Sec', 'Severity']).size().reset_index(name='Count')
+        
+        fig_traffic = px.line(
+            timeline_df, x='Time_Sec', y='Count', color='Severity',
+            template='plotly_dark',
+            color_discrete_map={'Low': '#3b82f6', 'Medium': '#eab308', 'High': '#ea580c', 'Critical': '#dc2626'}
+        )
+        fig_traffic.update_layout(
+            height=240, margin=dict(l=10, r=10, t=10, b=10),
+            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+            xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor='#1f2937')
+        )
+    else:
+        fig_traffic = build_empty_figure("Awaiting packet capture from GUI console...")
+        fig_traffic.update_layout(height=240)
+
+    st.plotly_chart(fig_traffic, use_container_width=True, key="chart_traffic")
+
+with c_col2:
+    st.markdown("##### 🍩 Threat Severity Ratio")
+    if total_logs > 0:
+        sev_counts = df_alerts['Severity'].value_counts().reset_index()
+        sev_counts.columns = ['Severity', 'Count']
+        fig_sev = px.pie(
+            sev_counts, values='Count', names='Severity', hole=0.55,
+            color='Severity',
+            color_discrete_map={'Low': '#3b82f6', 'Medium': '#eab308', 'High': '#ea580c', 'Critical': '#dc2626'}
+        )
+        fig_sev.update_layout(
+            template='plotly_dark', height=240, margin=dict(l=5, r=5, t=10, b=10),
+            paper_bgcolor='rgba(0,0,0,0)', showlegend=True
+        )
+    else:
+        fig_sev = build_empty_figure("No active threats logged")
+        fig_sev.update_layout(height=240)
+
+    st.plotly_chart(fig_sev, use_container_width=True, key="chart_severity")
+
+st.markdown("<br>", unsafe_allow_html=True)
+
+# ----------------- ROW 2 CHARTS -----------------
+r2_col1, r2_col2 = st.columns(2)
+
+with r2_col1:
+    st.markdown("##### 📊 Top 10 Active Source Endpoints")
+    if total_logs > 0:
+        top_ips = df_alerts['Source IP'].value_counts().head(10).reset_index()
+        top_ips.columns = ['Source IP', 'Packets']
+        fig_ips = px.bar(
+            top_ips, x='Packets', y='Source IP', orientation='h',
+            template='plotly_dark', color='Packets',
+            color_continuous_scale=['#1e3a8a', '#3b82f6', '#38bdf8']
+        )
+        fig_ips.update_layout(
+            height=240, margin=dict(l=10, r=10, t=10, b=10),
+            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+            xaxis=dict(showgrid=True, gridcolor='#1f2937'), yaxis=dict(showgrid=False, autorange="reversed")
+        )
+    else:
+        fig_ips = build_empty_figure("No source endpoints detected")
+        fig_ips.update_layout(height=240)
+
+    st.plotly_chart(fig_ips, use_container_width=True, key="chart_source_ips")
+
+with r2_col2:
+    st.markdown("##### 🎯 Most Targeted Network Protocols")
+    if total_logs > 0:
+        proto_counts = df_alerts['Protocol'].value_counts().reset_index()
+        proto_counts.columns = ['Protocol', 'Count']
+        fig_proto = px.pie(
+            proto_counts, values='Count', names='Protocol',
+            color_discrete_sequence=['#3b82f6', '#0284c7', '#0d9488', '#d97706', '#dc2626']
+        )
+        fig_proto.update_layout(
+            template='plotly_dark', height=240, margin=dict(l=5, r=5, t=10, b=10),
+            paper_bgcolor='rgba(0,0,0,0)', showlegend=True
+        )
+    else:
+        fig_proto = build_empty_figure("No network protocol logs")
+        fig_proto.update_layout(height=240)
+
+    st.plotly_chart(fig_proto, use_container_width=True, key="chart_protocols")
+
+st.markdown("<br>", unsafe_allow_html=True)
+
+# ----------------- ROW 3 CHARTS -----------------
+r3_col1, r3_col2, r3_col3 = st.columns(3)
+
+with r3_col1:
+    st.markdown("##### 🌊 Anomaly Accumulation")
+    if total_logs > 0:
+        df_alerts['Cum_Packets'] = np.arange(1, len(df_alerts) + 1)
+        fig_area = px.area(
+            df_alerts, x=df_alerts.index, y='Cum_Packets',
+            template='plotly_dark'
+        )
+        fig_area.update_traces(line_color='#38bdf8', fillcolor='rgba(56, 189, 248, 0.15)')
+        fig_area.update_layout(
+            height=220, margin=dict(l=10, r=10, t=10, b=10),
+            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+            xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor='#1f2937')
+        )
+    else:
+        fig_area = build_empty_figure("No volume trend data")
+        fig_area.update_layout(height=220)
+
+    st.plotly_chart(fig_area, use_container_width=True, key="chart_accumulation")
+
+with r3_col2:
+    st.markdown("##### ⚡ Attack Category Breakdown")
+    if total_logs > 0:
+        cat_counts = df_alerts['Alert Category'].value_counts().reset_index()
+        cat_counts.columns = ['Category', 'Count']
+        fig_cat = px.bar(
+            cat_counts, x='Category', y='Count',
+            template='plotly_dark', color='Count',
+            color_continuous_scale=['#15803d', '#eab308', '#dc2626']
+        )
+        fig_cat.update_layout(
+            height=220, margin=dict(l=10, r=10, t=10, b=10),
+            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+            xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor='#1f2937')
+        )
+    else:
+        fig_cat = build_empty_figure("No categories registered")
+        fig_cat.update_layout(height=220)
+
+    st.plotly_chart(fig_cat, use_container_width=True, key="chart_categories")
+
+with r3_col3:
+    st.markdown("##### 🌡️ Threat Severity Matrix")
+    if total_logs > 0:
+        matrix_df = pd.crosstab(df_alerts['Protocol'], df_alerts['Severity'])
+        fig_heat = px.imshow(
+            matrix_df, text_auto=True, color_continuous_scale='Reds',
+            template='plotly_dark'
+        )
+        fig_heat.update_layout(
+            height=220, margin=dict(l=10, r=10, t=10, b=10),
+            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)'
+        )
+    else:
+        fig_heat = build_empty_figure("No risk matrix data")
+        fig_heat.update_layout(height=220)
+
+    st.plotly_chart(fig_heat, use_container_width=True, key="chart_heatmap")
+
+st.markdown("<br>", unsafe_allow_html=True)
+
+# ----------------- BOTTOM TABLE: RECENT INCIDENTS -----------------
+st.markdown("##### Live Incident Investigation Log")
+
+if total_logs > 0:
+    table_rows = ""
+    for _, row in df_alerts.tail(10).iloc[::-1].iterrows():
+        sev_str = str(row.get('Severity', 'Low')).lower()
+        
+        if sev_str == 'critical':
+            sev_class = 'badge-critical'
+        elif sev_str == 'high':
+            sev_class = 'badge-high'
+        elif sev_str == 'medium':
+            sev_class = 'badge-medium'
+        else:
+            sev_class = 'badge-low'
+        
+        alert_id = row.get('Alert ID', 'ALT-00000')
+        timestamp = str(row.get('Timestamp', ''))
+        src_ip = row.get('Source IP', '0.0.0.0')
+        dst_ip = row.get('Destination IP', '0.0.0.0')
+        proto = row.get('Protocol', 'TCP')
+        category = row.get('Alert Category', 'Standard Traffic')
+        severity = row.get('Severity', 'Low')
+
+        table_rows += f"""<tr><td><b style="color:#38bdf8;">{alert_id}</b></td><td><small style="color:#94a3b8;">{timestamp}</small></td><td><code>{src_ip}</code></td><td><code>{dst_ip}</code></td><td>{proto}</td><td><b>{category}</b></td><td><span class="{sev_class}">{severity}</span></td><td><span style="color:#22c55e;">Logged</span></td></tr>"""
+        
+    table_html = f"""<table class="nids-table"><thead><tr><th>ALERT ID</th><th>TIMESTAMP</th><th>SOURCE IP</th><th>DESTINATION IP</th><th>PROTOCOL</th><th>DETECTION CATEGORY</th><th>SEVERITY</th><th>STATUS</th></tr></thead><tbody>{table_rows}</tbody></table>"""
+    st.markdown(table_html, unsafe_allow_html=True)
+else:
+    st.info("No active alerts captured yet. Start live sniffing in your GUI window to populate the dashboard.")
+
+st.markdown("<br><div style='text-align: left; font-size: 0.75rem; color: #64748b;'>● Active Ingestion Stream: logs/alerts.json &nbsp;•&nbsp; Refresh Interval: 2 seconds</div>", unsafe_allow_html=True)
+
+# Auto-refresh loop
+time.sleep(2)
+st.rerun()
