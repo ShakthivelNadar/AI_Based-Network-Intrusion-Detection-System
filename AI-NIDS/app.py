@@ -565,8 +565,6 @@ with r3_col2:
 
         st.plotly_chart(fig_anom, use_container_width=True, key="chart_anomaly_accum")
 
-   with st.container(border=True):
-
 st.markdown("<br>", unsafe_allow_html=True)
 
 # ----------------- BOTTOM TABLE: RECENT INCIDENTS -----------------
