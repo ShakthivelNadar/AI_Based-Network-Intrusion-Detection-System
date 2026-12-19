@@ -8,6 +8,11 @@ import os
 import time
 import psutil
 from datetime import datetime
+import io
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import landscape, letter
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 # Page Configuration
 st.set_page_config(
@@ -104,6 +109,37 @@ def load_live_alerts():
         'Protocol', 'Alert Category', 'Severity', 'Status'
     ])
 
+@st.cache_data
+def generate_pdf_bytes(df):
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=landscape(letter))
+    styles = getSampleStyleSheet()
+    elements = [
+        Paragraph("AI-NIDS Security Alert Report", styles["Title"]),
+        Spacer(1, 12),
+    ]
+
+    if df.empty:
+        elements.append(Paragraph("No alerts recorded.", styles["Normal"]))
+    else:
+        preview_df = df.head(500).astype(str)
+        table_data = [list(preview_df.columns)] + preview_df.values.tolist()
+        table = Table(table_data, repeatRows=1)
+        table.setStyle(
+            TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1f2937")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.whitesmoke),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, -1), 7),
+                ("GRID", (0, 0), (-1, -1), 0.25, colors.grey),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f3f4f6")]),
+            ])
+        )
+        elements.append(table)
+    doc.build(elements)
+    buffer.seek(0)
+    return buffer.getvalue()
+
 # Helper function to build empty figure placeholder with hidden axes
 def build_empty_figure(message="Waiting for live packet stream..."):
     fig = go.Figure()
@@ -167,13 +203,27 @@ with h_col2:
     st.markdown(f"<div style='text-align: right; font-size: 0.8rem; color: #94a3b8;'>Host Machine Time<br><b>{host_time_str}</b></div>", unsafe_allow_html=True)
     
     if not df_alerts.empty:
-        st.download_button(
-            label="📥 Export Alerts Log (CSV)",
-            data=df_alerts.to_csv(index=False).encode('utf-8'),
-            file_name=f"nids_alerts_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
-            mime="text/csv",
-            use_container_width=True
-        )
+        btn_col1, btn_col2 = st.columns(2)
+        timestamp_str = datetime.now().strftime('%Y%m%d_%H%M%S')
+
+        with btn_col1:
+            st.download_button(
+                label="Export CSV",
+                data=df_alerts.to_csv(index=False).encode('utf-8'),
+                file_name=f"nids_alerts_{timestamp_str}.csv",
+                mime="text/csv",
+                use_container_width=True
+            )
+
+        with btn_col2:
+            pdf_data = generate_pdf_bytes(df_alerts)
+            st.download_button(
+                label="Export PDF",
+                data=pdf_data,
+                file_name=f"nids_alerts_{timestamp_str}.pdf",
+                mime="application/pdf",
+                use_container_width=True
+            )
 
 st.markdown("<div style='margin-bottom: 10px;'></div>", unsafe_allow_html=True)
 
