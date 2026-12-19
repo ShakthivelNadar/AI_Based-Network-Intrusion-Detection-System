@@ -158,6 +158,12 @@ def build_empty_figure(message="Waiting for live packet stream..."):
     )
     return fig
 
+def reset_alerts_log():
+    log_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logs', 'alerts.json')
+    with open(log_file, 'w') as f:
+        json.dump([], f)
+    st.cache_data.clear()
+
 df_alerts = load_live_alerts()
 
 # Fetch Live System Resources via psutil
@@ -203,7 +209,7 @@ with h_col2:
     st.markdown(f"<div style='text-align: right; font-size: 0.8rem; color: #94a3b8;'>Host Machine Time<br><b>{host_time_str}</b></div>", unsafe_allow_html=True)
     
     if not df_alerts.empty:
-        btn_col1, btn_col2 = st.columns(2)
+        btn_col1, btn_col2, btn_col3 = st.columns(3)
         timestamp_str = datetime.now().strftime('%Y%m%d_%H%M%S')
 
         with btn_col1:
@@ -224,7 +230,12 @@ with h_col2:
                 mime="application/pdf",
                 use_container_width=True
             )
-
+            
+      with btn_col3:
+            if st.button("Reset to 0", use_container_width=True):
+                reset_alerts_log()
+                st.rerun()
+                
 st.markdown("<div style='margin-bottom: 10px;'></div>", unsafe_allow_html=True)
 
 # ----------------- TOP METRIC CARDS -----------------
