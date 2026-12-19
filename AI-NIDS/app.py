@@ -13,6 +13,8 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import landscape, letter
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+import ipaddress
+import requests
 
 # Page Configuration
 st.set_page_config(
@@ -163,6 +165,114 @@ def reset_alerts_log():
     with open(log_file, 'w') as f:
         json.dump([], f)
     st.cache_data.clear()
+
+def is_public_ip(ip_str):
+    try:
+        ip_obj = ipaddress.ip_address(str(ip_str).strip())
+        return not (ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_multicast or ip_obj.is_reserved)
+    except ValueError:
+        return False
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def geolocate_ips(ip_list):
+    results = []
+    # Limit to 40 unique public IPs per batch to stay well under free API limits
+    for ip in ip_list[:40]:
+        try:
+            resp = requests.get(
+                f"http://ip-api.com/json/{ip}?fields=status,country,city,lat,lon",
+                timeout=3
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                if data.get("status") == "success":
+                    results.append({
+                        "Source IP": ip,
+                        "Country": data.get("country", "Unknown"),
+                        "City": data.get("city", "Unknown"),
+                        "lat": data.get("lat"),
+                        "lon": data.get("lon"),
+                    })
+        except Exception:
+            continue
+    return pd.DataFrame(results)
+
+def build_geo_attack_map(df):
+    if df.empty or "Source IP" not in df.columns:
+        return build_empty_figure("No source IP data available for geolocation")
+
+    public_ips = sorted({ip for ip in df["Source IP"].dropna().astype(str).unique() if is_public_ip(ip)})
+    if not public_ips:
+        return build_empty_figure("Only private/local IPs detected — no public coordinates to plot")
+
+    geo_df = geolocate_ips(public_ips)
+    if geo_df.empty:
+        return build_empty_figure("Geolocation lookup unavailable (offline or rate-limited)")
+
+    # Aggregate packet counts and worst severity per IP
+    severity_rank = {"Critical": 4, "High": 3, "Medium": 2, "Low": 1}
+    temp_df = df[df["Source IP"].isin(public_ips)].copy()
+    temp_df["sev_rank"] = temp_df["Severity"].map(severity_rank).fillna(1)
+
+    agg_df = (
+        temp_df.groupby("Source IP", as_index=False)
+        .agg(Packets=("Source IP", "count"), max_rank=("sev_rank", "max"))
+    )
+    rank_to_sev = {4: "Critical", 3: "High", 2: "Medium", 1: "Low"}
+    agg_df["Severity"] = agg_df["max_rank"].map(rank_to_sev)
+
+    map_df = geo_df.merge(agg_df, on="Source IP", how="inner")
+    if map_df.empty:
+        return build_empty_figure("No matching geolocated records")
+
+    color_map = {
+        "Critical": "#ef4444",
+        "High": "#f97316",
+        "Medium": "#facc15",
+        "Low": "#22c55e",
+    }
+
+    fig = px.scatter_geo(
+        map_df,
+        lat="lat",
+        lon="lon",
+        color="Severity",
+        size="Packets",
+        size_max=22,
+        color_discrete_map=color_map,
+        category_orders={"Severity": ["Critical", "High", "Medium", "Low"]},
+        hover_name="Source IP",
+        hover_data={"Country": True, "City": True, "Packets": True, "lat": False, "lon": False},
+        projection="natural earth",
+    )
+
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        margin=dict(l=0, r=0, t=10, b=0),
+        height=380,
+        geo=dict(
+            bgcolor="rgba(0,0,0,0)",
+            showland=True,
+            landcolor="#1e293b",
+            showocean=True,
+            oceancolor="rgba(0,0,0,0)",
+            showcountries=True,
+            countrycolor="#334155",
+            coastlinecolor="#475569",
+            showframe=False,
+        ),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=0.02,
+            xanchor="left",
+            x=0.02,
+            title=None,
+        ),
+    )
+    return fig
 
 df_alerts = load_live_alerts()
 
@@ -344,6 +454,14 @@ st.markdown("<br>", unsafe_allow_html=True)
 
 # ----------------- ROW 2 CHARTS -----------------
 r2_col1, r2_col2 = st.columns(2)
+
+# --------------- GEOLOCATION ATTACK MAP ---------------
+with st.container(border=True):
+    st.markdown("##### Attack Source Geolocation")
+    geo_fig = build_geo_attack_map(df_alerts)
+    st.plotly_chart(geo_fig, use_container_width=True, key="chart_geo_map")
+
+st.markdown("<div style='margin-bottom: 10px;'></div>", unsafe_allow_html=True)
 
 with r2_col1:
     st.markdown("##### 📊 Top 10 Active Source Endpoints")
