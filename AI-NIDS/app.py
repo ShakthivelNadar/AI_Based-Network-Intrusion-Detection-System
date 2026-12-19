@@ -7,7 +7,7 @@ import json
 import os
 import time
 import psutil
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import io
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import landscape, letter
@@ -205,12 +205,13 @@ with h_col1:
     st.caption("Real-time packet metadata analysis & machine learning threat classification")
 
 with h_col2:
-    host_time_str = datetime.now().strftime("%d %b %Y - %H:%M:%S")
+    ist = timezone(timedelta(hours=5, minutes=30))
+    host_time_str = datetime.now(ist).strftime("%d %b %Y - %H:%M:%S")
     st.markdown(f"<div style='text-align: right; font-size: 0.8rem; color: #94a3b8;'>Host Machine Time<br><b>{host_time_str}</b></div>", unsafe_allow_html=True)
     
     if not df_alerts.empty:
         btn_col1, btn_col2, btn_col3 = st.columns(3)
-        timestamp_str = datetime.now().strftime('%Y%m%d_%H%M%S')
+        timestamp_str = datetime.now(ist).strftime('%Y%m%d_%H%M%S')
 
         with btn_col1:
             st.download_button(
