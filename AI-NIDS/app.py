@@ -513,25 +513,20 @@ st.markdown("<br>", unsafe_allow_html=True)
 # ----------------- ROW 3 CHARTS -----------------
 r3_col1, r3_col2, r3_col3 = st.columns(3)
 
-with r3_col1:
-    st.markdown("##### 🌊 Anomaly Accumulation")
-    if total_logs > 0:
-        df_alerts['Cum_Packets'] = np.arange(1, len(df_alerts) + 1)
-        fig_area = px.area(
-            df_alerts, x=df_alerts.index, y='Cum_Packets',
-            template='plotly_dark'
-        )
-        fig_area.update_traces(line_color='#38bdf8', fillcolor='rgba(56, 189, 248, 0.15)')
-        fig_area.update_layout(
-            height=220, margin=dict(l=10, r=10, t=10, b=10),
-            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-            xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor='#1f2937')
-        )
-    else:
-        fig_area = build_empty_figure("No volume trend data")
-        fig_area.update_layout(height=220)
+with r3_col1:  # (keep your existing column variable name if different)
+    with st.container(border=True):
+        st.markdown("##### ⚡ Anomaly Accumulation")
+        if total_logs > 0:
+            # Keep your existing anomaly accumulation dataframe & fig code here
+            fig_anom.update_layout(
+                height=240, margin=dict(l=10, r=10, t=10, b=10),
+                paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)'
+            )
+        else:
+            fig_anom = build_empty_figure("No anomalies recorded yet")
+            fig_anom.update_layout(height=240)
 
-    st.plotly_chart(fig_area, use_container_width=True, key="chart_accumulation")
+        st.plotly_chart(fig_anom, use_container_width=True, key="chart_anomaly_accum")
 
 with r3_col2:
     st.markdown("##### ⚡ Attack Category Breakdown")
