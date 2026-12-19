@@ -432,24 +432,25 @@ with c_col1:
         st.plotly_chart(fig_traffic, use_container_width=True, key="chart_traffic")
 
 with c_col2:
-    st.markdown("##### 🍩 Threat Severity Ratio")
-    if total_logs > 0:
-        sev_counts = df_alerts['Severity'].value_counts().reset_index()
-        sev_counts.columns = ['Severity', 'Count']
-        fig_sev = px.pie(
-            sev_counts, values='Count', names='Severity', hole=0.55,
-            color='Severity',
-            color_discrete_map={'Low': '#3b82f6', 'Medium': '#eab308', 'High': '#ea580c', 'Critical': '#dc2626'}
-        )
-        fig_sev.update_layout(
-            template='plotly_dark', height=240, margin=dict(l=5, r=5, t=10, b=10),
-            paper_bgcolor='rgba(0,0,0,0)', showlegend=True
-        )
-    else:
-        fig_sev = build_empty_figure("No active threats logged")
-        fig_sev.update_layout(height=240)
+    with st.container(border=True):
+        st.markdown("##### 🍩 Threat Severity Ratio")
+        if total_logs > 0:
+            sev_counts = df_alerts['Severity'].value_counts().reset_index()
+            sev_counts.columns = ['Severity', 'Count']
+            fig_sev = px.pie(
+                sev_counts, values='Count', names='Severity', hole=0.55,
+                color='Severity',
+                color_discrete_map={'Low': '#3b82f6', 'Medium': '#eab308', 'High': '#ea580c', 'Critical': '#dc2626'}
+            )
+            fig_sev.update_layout(
+                template='plotly_dark', height=240, margin=dict(l=5, r=5, t=10, b=10),
+                paper_bgcolor='rgba(0,0,0,0)', showlegend=True
+            )
+        else:
+            fig_sev = build_empty_figure("No active threats logged")
+            fig_sev.update_layout(height=240)
 
-    st.plotly_chart(fig_sev, use_container_width=True, key="chart_severity")
+        st.plotly_chart(fig_sev, use_container_width=True, key="chart_severity")
 
 st.markdown("<br>", unsafe_allow_html=True)
 
