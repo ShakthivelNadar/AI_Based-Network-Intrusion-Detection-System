@@ -566,27 +566,6 @@ with r3_col2:
         st.plotly_chart(fig_anom, use_container_width=True, key="chart_anomaly_accum")
 
    with st.container(border=True):
-    st.markdown("##### 🧪 Threat Severity Matrix")
-    if total_logs > 0:
-        matrix_df = df_alerts.groupby(['Protocol', 'Severity']).size().unstack(fill_value=0)
-        fig_matrix = px.imshow(
-            matrix_df,
-            text_auto=True,
-            aspect="auto",
-            template="plotly_dark",
-            color_continuous_scale=['#111827', '#1e3a8a', '#3b82f6', '#eab308', '#dc2626']
-        )
-        fig_matrix.update_layout(
-            height=240,
-            margin=dict(l=10, r=10, t=10, b=10),
-            paper_bgcolor='rgba(0,0,0,0)',
-            plot_bgcolor='rgba(0,0,0,0)'
-        )
-    else:
-        fig_matrix = build_empty_figure("No threat severity data logged")
-        fig_matrix.update_layout(height=240)
-
-    st.plotly_chart(fig_matrix, use_container_width=True, key="chart_severity_matrix")
 
 st.markdown("<br>", unsafe_allow_html=True)
 
