@@ -466,25 +466,26 @@ with st.container(border=True):
 st.markdown("<div style='margin-bottom: 10px;'></div>", unsafe_allow_html=True)
 
 with r2_col1:
-    st.markdown("##### 📊 Top 10 Active Source Endpoints")
-    if total_logs > 0:
-        top_ips = df_alerts['Source IP'].value_counts().head(10).reset_index()
-        top_ips.columns = ['Source IP', 'Packets']
-        fig_ips = px.bar(
-            top_ips, x='Packets', y='Source IP', orientation='h',
-            template='plotly_dark', color='Packets',
-            color_continuous_scale=['#1e3a8a', '#3b82f6', '#38bdf8']
-        )
-        fig_ips.update_layout(
-            height=240, margin=dict(l=10, r=10, t=10, b=10),
-            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-            xaxis=dict(showgrid=True, gridcolor='#1f2937'), yaxis=dict(showgrid=False, autorange="reversed")
-        )
-    else:
-        fig_ips = build_empty_figure("No source endpoints detected")
-        fig_ips.update_layout(height=240)
+    with st.container(border=True):
+        st.markdown("##### 📊 Top 10 Active Source Endpoints")
+        if total_logs > 0:
+            top_ips = df_alerts['Source IP'].value_counts().head(10).reset_index()
+            top_ips.columns = ['Source IP', 'Packets']
+            fig_ips = px.bar(
+                top_ips, x='Packets', y='Source IP', orientation='h',
+                template='plotly_dark', color='Packets',
+                color_continuous_scale=['#1e3a8a', '#3b82f6', '#38bdf8']
+            )
+            fig_ips.update_layout(
+                height=240, margin=dict(l=10, r=10, t=10, b=10),
+                paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                xaxis=dict(showgrid=True, gridcolor='#1f2937'), yaxis=dict(showgrid=False, autorange="reversed")
+            )
+        else:
+            fig_ips = build_empty_figure("No source endpoints detected")
+            fig_ips.update_layout(height=240)
 
-    st.plotly_chart(fig_ips, use_container_width=True, key="chart_source_ips")
+        st.plotly_chart(fig_ips, use_container_width=True, key="chart_source_ips")
 
 with r2_col2:
     st.markdown("##### 🎯 Most Targeted Network Protocols")
