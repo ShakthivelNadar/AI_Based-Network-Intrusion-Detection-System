@@ -89,7 +89,7 @@ st.markdown("""
 
 # Helper function to read live alerts from logs/alerts.json
 def load_live_alerts():
-    log_file = 'logs/alerts.json'
+    log_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logs', 'alerts.json')
     if os.path.exists(log_file) and os.path.getsize(log_file) > 0:
         try:
             with open(log_file, 'r') as f:
