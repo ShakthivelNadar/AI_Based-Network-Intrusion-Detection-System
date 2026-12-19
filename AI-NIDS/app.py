@@ -513,20 +513,34 @@ st.markdown("<br>", unsafe_allow_html=True)
 # ----------------- ROW 3 CHARTS -----------------
 r3_col1, r3_col2, r3_col3 = st.columns(3)
 
-with r3_col1:  # (keep your existing column variable name if different)
-    with st.container(border=True):
-        st.markdown("##### ⚡ Anomaly Accumulation")
-        if total_logs > 0:
-            # Keep your existing anomaly accumulation dataframe & fig code here
+with st.container(border=True):
+    st.markdown("##### 🚨 Anomaly Accumulation")
+    if total_logs > 0:
+        anom_df = df_alerts[df_alerts['Severity'] != 'Low'].copy()
+        if not anom_df.empty:
+            anom_df['Time_Sec'] = pd.to_datetime(anom_df['Timestamp'], errors='coerce').dt.floor('s')
+            anom_counts = anom_df.groupby('Time_Sec').size().reset_index(name='New_Anomalies')
+            anom_counts = anom_counts.sort_values('Time_Sec')
+            anom_counts['Cumulative'] = anom_counts['New_Anomalies'].cumsum()
+
+            fig_anom = px.area(
+                anom_counts, x='Time_Sec', y='Cumulative',
+                template='plotly_dark',
+                color_discrete_sequence=['#f97316']
+            )
             fig_anom.update_layout(
                 height=240, margin=dict(l=10, r=10, t=10, b=10),
-                paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)'
+                paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor='#1f2937')
             )
         else:
             fig_anom = build_empty_figure("No anomalies recorded yet")
             fig_anom.update_layout(height=240)
+    else:
+        fig_anom = build_empty_figure("No anomalies recorded yet")
+        fig_anom.update_layout(height=240)
 
-        st.plotly_chart(fig_anom, use_container_width=True, key="chart_anomaly_accum")
+    st.plotly_chart(fig_anom, use_container_width=True, key="chart_anomaly_accum")
 
 with r3_col2:
     st.markdown("##### ⚡ Attack Category Breakdown")
