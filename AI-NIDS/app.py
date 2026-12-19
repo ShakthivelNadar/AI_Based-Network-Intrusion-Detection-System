@@ -199,7 +199,7 @@ with st.sidebar:
     st.progress(min(max(ram_usage, 0.0), 1.0))
 
 # ----------------- TOP HEADER -----------------
-h_col1, h_col2 = st.columns([3, 1])
+h_col1, h_col2 = st.columns([2, 1.5])
 with h_col1:
     st.markdown("### **Network Traffic & Intrusion Overview** &nbsp; <span class='badge-live'>● LIVE MONITORING</span>", unsafe_allow_html=True)
     st.caption("Real-time packet metadata analysis & machine learning threat classification")
