@@ -565,7 +565,6 @@ with r3_col2:
 
         st.plotly_chart(fig_anom, use_container_width=True, key="chart_anomaly_accum")
 
-with r3_col3:
    with st.container(border=True):
     st.markdown("##### 🧪 Threat Severity Matrix")
     if total_logs > 0:
