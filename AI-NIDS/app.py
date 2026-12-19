@@ -565,26 +565,29 @@ with r3_col2:
 
         st.plotly_chart(fig_anom, use_container_width=True, key="chart_anomaly_accum")
 
-
 with r3_col3:
-    with st.container(border=True):
+   with st.container(border=True):
     st.markdown("##### 🧪 Threat Severity Matrix")
-    # ... keep the rest of your Threat Severity Matrix code indented here ...
     if total_logs > 0:
-        matrix_df = pd.crosstab(df_alerts['Protocol'], df_alerts['Severity'])
-        fig_heat = px.imshow(
-            matrix_df, text_auto=True, color_continuous_scale='Reds',
-            template='plotly_dark'
+        matrix_df = df_alerts.groupby(['Protocol', 'Severity']).size().unstack(fill_value=0)
+        fig_matrix = px.imshow(
+            matrix_df,
+            text_auto=True,
+            aspect="auto",
+            template="plotly_dark",
+            color_continuous_scale=['#111827', '#1e3a8a', '#3b82f6', '#eab308', '#dc2626']
         )
-        fig_heat.update_layout(
-            height=220, margin=dict(l=10, r=10, t=10, b=10),
-            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)'
+        fig_matrix.update_layout(
+            height=240,
+            margin=dict(l=10, r=10, t=10, b=10),
+            paper_bgcolor='rgba(0,0,0,0)',
+            plot_bgcolor='rgba(0,0,0,0)'
         )
     else:
-        fig_heat = build_empty_figure("No risk matrix data")
-        fig_heat.update_layout(height=220)
+        fig_matrix = build_empty_figure("No threat severity data logged")
+        fig_matrix.update_layout(height=240)
 
-    st.plotly_chart(fig_heat, use_container_width=True, key="chart_heatmap")
+    st.plotly_chart(fig_matrix, use_container_width=True, key="chart_severity_matrix")
 
 st.markdown("<br>", unsafe_allow_html=True)
 
