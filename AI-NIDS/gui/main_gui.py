@@ -214,6 +214,10 @@ class CorporateNIDSGUI:
         self.root.after(500, self._start_rate_calculator)
 
     def start_monitoring(self):
+        selected_iface = self.cb_iface.get().strip()
+        iface_name = selected_iface.split()[0]
+        self.sniffer.interface = iface_name
+        self.lbl_top_iface.config(text=f" {selected_iface}")
         self.is_capturing = True
         self.start_time = time.time() - self.elapsed_offset
         self.sniffer.start()
@@ -300,7 +304,7 @@ class CorporateNIDSGUI:
 
     def add_packet_to_table(self, pkt_data, alert, bytes_count):
         # Precise host machine timestamp with milliseconds
-        timestamp = datetime.now().strftime("%H:%M:%S.%3f")[:-3]
+        timestamp = datetime.now().strftime("%H:%M:%S.%f")[:-3]
         
         pred_label = "Benign" if alert["Severity"] == "Low" else "Anomaly"
         sev_label = "Low" if alert["Severity"] == "Low" else alert["Severity"]
@@ -361,7 +365,7 @@ class CorporateNIDSGUI:
                 matches_mode = False
 
             if matches_search and matches_mode:
-                self.tree.reattach(item_id, '', 'end')
+                self.tree.reattach(item_id, '', '0')
             else:
                 self.tree.detach(item_id)
 
