@@ -232,7 +232,7 @@ with h_col2:
             )
             
         with btn_col3:
-            if st.button("Reset to 0", use_container_width=True):
+            if st.button("Reset", use_container_width=True):
                 reset_alerts_log()
                 st.rerun()
                 
