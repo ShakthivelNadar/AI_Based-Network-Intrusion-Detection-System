@@ -457,7 +457,7 @@ r2_col1, r2_col2 = st.columns(2)
 
 # --------------- GEOLOCATION ATTACK MAP ---------------
 with st.container(border=True):
-    st.markdown("##### Attack Source Geolocation")
+    st.markdown("##### 🌍 Attack Source Geolocation")
     geo_fig = build_geo_attack_map(df_alerts)
     st.plotly_chart(geo_fig, use_container_width=True, key="chart_geo_map")
 
