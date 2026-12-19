@@ -231,7 +231,7 @@ with h_col2:
                 use_container_width=True
             )
             
-      with btn_col3:
+        with btn_col3:
             if st.button("Reset to 0", use_container_width=True):
                 reset_alerts_log()
                 st.rerun()
