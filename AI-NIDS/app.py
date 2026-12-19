@@ -409,26 +409,27 @@ st.markdown("<br>", unsafe_allow_html=True)
 c_col1, c_col2 = st.columns([2, 1])
 
 with c_col1:
-    st.markdown("##### 📈 Live Traffic Volume & Threat Rate")
-    if total_logs > 0:
-        df_alerts['Time_Sec'] = pd.to_datetime(df_alerts['Timestamp'], errors='coerce').dt.floor('s')
-        timeline_df = df_alerts.groupby(['Time_Sec', 'Severity']).size().reset_index(name='Count')
-        
-        fig_traffic = px.line(
-            timeline_df, x='Time_Sec', y='Count', color='Severity',
-            template='plotly_dark',
-            color_discrete_map={'Low': '#3b82f6', 'Medium': '#eab308', 'High': '#ea580c', 'Critical': '#dc2626'}
-        )
-        fig_traffic.update_layout(
-            height=240, margin=dict(l=10, r=10, t=10, b=10),
-            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-            xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor='#1f2937')
-        )
-    else:
-        fig_traffic = build_empty_figure("Awaiting packet capture from GUI console...")
-        fig_traffic.update_layout(height=240)
+    with st.container(border=True):
+        st.markdown("##### 📈 Live Traffic Volume & Threat Rate")
+        if total_logs > 0:
+            df_alerts['Time_Sec'] = pd.to_datetime(df_alerts['Timestamp'], errors='coerce').dt.floor('s')
+            timeline_df = df_alerts.groupby(['Time_Sec', 'Severity']).size().reset_index(name='Count')
 
-    st.plotly_chart(fig_traffic, use_container_width=True, key="chart_traffic")
+            fig_traffic = px.line(
+                timeline_df, x='Time_Sec', y='Count', color='Severity',
+                template='plotly_dark',
+                color_discrete_map={'Low': '#3b82f6', 'Medium': '#eab308', 'High': '#ea580c', 'Critical': '#dc2626'}
+            )
+            fig_traffic.update_layout(
+                height=240, margin=dict(l=10, r=10, t=10, b=10),
+                paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor='#1f2937')
+            )
+        else:
+            fig_traffic = build_empty_figure("Awaiting packet capture from GUI console...")
+            fig_traffic.update_layout(height=240)
+
+        st.plotly_chart(fig_traffic, use_container_width=True, key="chart_traffic")
 
 with c_col2:
     st.markdown("##### 🍩 Threat Severity Ratio")
