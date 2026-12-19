@@ -488,23 +488,25 @@ with r2_col1:
         st.plotly_chart(fig_ips, use_container_width=True, key="chart_source_ips")
 
 with r2_col2:
-    st.markdown("##### 🎯 Most Targeted Network Protocols")
-    if total_logs > 0:
-        proto_counts = df_alerts['Protocol'].value_counts().reset_index()
-        proto_counts.columns = ['Protocol', 'Count']
-        fig_proto = px.pie(
-            proto_counts, values='Count', names='Protocol',
-            color_discrete_sequence=['#3b82f6', '#0284c7', '#0d9488', '#d97706', '#dc2626']
-        )
-        fig_proto.update_layout(
-            template='plotly_dark', height=240, margin=dict(l=5, r=5, t=10, b=10),
-            paper_bgcolor='rgba(0,0,0,0)', showlegend=True
-        )
-    else:
-        fig_proto = build_empty_figure("No network protocol logs")
-        fig_proto.update_layout(height=240)
+    with st.container(border=True):
+        st.markdown("##### 🎯 Most Targeted Network Protocols")
+        if total_logs > 0:
+            proto_counts = df_alerts['Protocol'].value_counts().reset_index()
+            proto_counts.columns = ['Protocol', 'Count']
+            fig_proto = px.pie(
+                proto_counts, values='Count', names='Protocol',
+                template='plotly_dark',
+                color_discrete_sequence=['#3b82f6', '#0284c7', '#14b8a6', '#8b5cf6']
+            )
+            fig_proto.update_layout(
+                height=240, margin=dict(l=5, r=5, t=10, b=10),
+                paper_bgcolor='rgba(0,0,0,0)', showlegend=True
+            )
+        else:
+            fig_proto = build_empty_figure("No protocol data available")
+            fig_proto.update_layout(height=240)
 
-    st.plotly_chart(fig_proto, use_container_width=True, key="chart_protocols")
+        st.plotly_chart(fig_proto, use_container_width=True, key="chart_protocols")
 
 st.markdown("<br>", unsafe_allow_html=True)
 
