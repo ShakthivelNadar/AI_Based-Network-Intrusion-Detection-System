@@ -510,61 +510,66 @@ with r2_col2:
 
 st.markdown("<br>", unsafe_allow_html=True)
 
-# ----------------- ROW 3 CHARTS -----------------
-r3_col1, r3_col2, r3_col3 = st.columns(3)
+# --------------- ROW 3 CHARTS (50/50) ---------------
+r3_col1, r3_col2 = st.columns(2)
 
-with st.container(border=True):
-    st.markdown("##### 🚨 Anomaly Accumulation")
-    if total_logs > 0:
-        anom_df = df_alerts[df_alerts['Severity'] != 'Low'].copy()
-        if not anom_df.empty:
-            anom_df['Time_Sec'] = pd.to_datetime(anom_df['Timestamp'], errors='coerce').dt.floor('s')
-            anom_counts = anom_df.groupby('Time_Sec').size().reset_index(name='New_Anomalies')
-            anom_counts = anom_counts.sort_values('Time_Sec')
-            anom_counts['Cumulative'] = anom_counts['New_Anomalies'].cumsum()
-
-            fig_anom = px.area(
-                anom_counts, x='Time_Sec', y='Cumulative',
-                template='plotly_dark',
-                color_discrete_sequence=['#f97316']
+with r3_col1:
+    with st.container(border=True):
+        st.markdown("##### 🛡️ Attack Category Distribution")
+        if total_logs > 0:
+            cat_counts = df_alerts['Alert Category'].value_counts().reset_index()
+            cat_counts.columns = ['Alert Category', 'Count']
+            fig_cat = px.bar(
+                cat_counts, x='Alert Category', y='Count',
+                template='plotly_dark', color='Count',
+                color_continuous_scale=['#1e3a8a', '#3b82f6', '#f97316']
             )
-            fig_anom.update_layout(
+            fig_cat.update_layout(
                 height=240, margin=dict(l=10, r=10, t=10, b=10),
                 paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                 xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor='#1f2937')
             )
         else:
-            fig_anom = build_empty_figure("No anomalies recorded yet")
-            fig_anom.update_layout(height=240)
-    else:
-        fig_anom = build_empty_figure("No anomalies recorded yet")
-        fig_anom.update_layout(height=240)
+            fig_cat = build_empty_figure("No attack categories logged")
+            fig_cat.update_layout(height=240)
 
-    st.plotly_chart(fig_anom, use_container_width=True, key="chart_anomaly_accum")
+        st.plotly_chart(fig_cat, use_container_width=True, key="chart_attack_cat")
 
 with r3_col2:
-    st.markdown("##### ⚡ Attack Category Breakdown")
-    if total_logs > 0:
-        cat_counts = df_alerts['Alert Category'].value_counts().reset_index()
-        cat_counts.columns = ['Category', 'Count']
-        fig_cat = px.bar(
-            cat_counts, x='Category', y='Count',
-            template='plotly_dark', color='Count',
-            color_continuous_scale=['#15803d', '#eab308', '#dc2626']
-        )
-        fig_cat.update_layout(
-            height=220, margin=dict(l=10, r=10, t=10, b=10),
-            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-            xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor='#1f2937')
-        )
-    else:
-        fig_cat = build_empty_figure("No categories registered")
-        fig_cat.update_layout(height=220)
+    with st.container(border=True):
+        st.markdown("##### 📈 Anomaly Accumulation")
+        if total_logs > 0:
+            anom_df = df_alerts[df_alerts['Severity'] != 'Low'].copy()
+            if not anom_df.empty:
+                anom_df['Time_Sec'] = pd.to_datetime(anom_df['Timestamp'], errors='coerce').dt.floor('s')
+                anom_counts = anom_df.groupby('Time_Sec').size().reset_index(name='New_Anomalies')
+                anom_counts = anom_counts.sort_values('Time_Sec')
+                anom_counts['Cumulative'] = anom_counts['New_Anomalies'].cumsum()
 
-    st.plotly_chart(fig_cat, use_container_width=True, key="chart_categories")
+                fig_anom = px.area(
+                    anom_counts, x='Time_Sec', y='Cumulative',
+                    template='plotly_dark',
+                    color_discrete_sequence=['#f97316']
+                )
+                fig_anom.update_layout(
+                    height=240, margin=dict(l=10, r=10, t=10, b=10),
+                    paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                    xaxis=dict(showgrid=False), yaxis=dict(showgrid=True, gridcolor='#1f2937')
+                )
+            else:
+                fig_anom = build_empty_figure("No anomalies recorded yet")
+                fig_anom.update_layout(height=240)
+        else:
+            fig_anom = build_empty_figure("No anomalies recorded yet")
+            fig_anom.update_layout(height=240)
+
+        st.plotly_chart(fig_anom, use_container_width=True, key="chart_anomaly_accum")
+
 
 with r3_col3:
-    st.markdown("##### 🌡️ Threat Severity Matrix")
+    with st.container(border=True):
+    st.markdown("##### 🧪 Threat Severity Matrix")
+    # ... keep the rest of your Threat Severity Matrix code indented here ...
     if total_logs > 0:
         matrix_df = pd.crosstab(df_alerts['Protocol'], df_alerts['Severity'])
         fig_heat = px.imshow(
